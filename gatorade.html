@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tres en línea – 2 jugadores</title>
+  <style>
+    :root {
+      --bg: #0f172a;         /* slate-900 */
+      --panel: #111827;      /* gray-900 */
+      --panel-2: #1f2937;    /* gray-800 */
+      --accent: #22c55e;     /* green-500 */
+      --accent-2: #f59e0b;   /* amber-500 */
+      --text: #e5e7eb;       /* gray-200 */
+      --muted: #9ca3af;      /* gray-400 */
+      --win: #10b98122;      /* emerald tint */
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Noto Sans, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 10% 10%, #0b1024, var(--bg));
+      color: var(--text);
+      min-height: 100svh;
+      display: grid; place-items: center;
+      padding: 24px;
+    }
+
+    .wrap {
+      width: min(92vw, 520px);
+      display: grid; gap: 18px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, var(--panel), var(--panel-2));
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: 18px; box-shadow: var(--shadow);
+      padding: 16px 18px;
+    }
+
+    .title { font-weight: 700; letter-spacing: .3px; }
+    .muted { color: var(--muted); font-size: .95rem; }
+
+    .status {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 12px; border-radius: 999px; background: #0b1225; border: 1px solid rgba(255,255,255,.08);
+      font-weight: 600;
+    }
+
+    .badge .dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 0 3px #22c55e33; }
+    .badge.o .dot { background: var(--accent-2); box-shadow: 0 0 0 3px #f59e0b33; }
+
+    .controls { display: flex; gap: 10px; align-items: center; }
+
+    button {
+      appearance: none; border: none; cursor: pointer; color: #0b1225; background: var(--text);
+      padding: 10px 14px; border-radius: 12px; font-weight: 700; transition: .2s transform, .2s opacity;
+    }
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+
+    .board {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      margin-top: 6px;
+    }
+
+    .cell {
+      position: relative; isolation: isolate;
+      width: 100%; aspect-ratio: 1/1; border-radius: 16px;
+      background: #0b1225; border: 1px solid rgba(255,255,255,.08);
+      display: grid; place-items: center; font-size: clamp(2.4rem, 10vw, 3.6rem);
+      font-weight: 900; letter-spacing: 2px; color: var(--text);
+      user-select: none; -webkit-user-select: none; outline: none;
+      transition: background .15s ease, transform .06s ease;
+    }
+    .cell:hover { background: #0e1730; }
+    .cell:active { transform: scale(.98); }
+    .cell[aria-disabled="true"] { opacity: .85; cursor: not-allowed; }
+
+    .cell.x { color: var(--accent); text-shadow: 0 4px 24px #22c55e44; }
+    .cell.o { color: var(--accent-2); text-shadow: 0 4px 24px #f59e0b44; }
+
+    .cell.win::after {
+      content: ""; position: absolute; inset: 0; border-radius: 16px; background: var(--win);
+      z-index: -1; box-shadow: inset 0 0 0 2px rgba(16,185,129,.35);
+    }
+
+    .footer { text-align: center; font-size: .9rem; color: var(--muted); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card">
+      <div class="status">
+        <div>
+          <div class="title">Tres en línea</div>
+          <div class="muted">2 jugadores (X y O). Haz clic en una casilla vacía.</div>
+        </div>
+        <div class="controls">
+          <div id="turnBadge" class="badge"><span class="dot"></span><span id="turnText">Turno: X</span></div>
+          <button id="resetBtn" type="button" aria-label="Reiniciar partida">Reiniciar</button>
+        </div>
+      </div>
+      <div id="announce" class="sr-only" aria-live="polite"></div>
+      <div id="board" class="board" role="grid" aria-label="Tablero tres en línea">
+        <!-- 9 celdas -->
+        <button class="cell" data-idx="0" role="gridcell" aria-label="Casilla 1" aria-disabled="false"></button>
+        <button class="cell" data-idx="1" role="gridcell" aria-label="Casilla 2" aria-disabled="false"></button>
+        <button class="cell" data-idx="2" role="gridcell" aria-label="Casilla 3" aria-disabled="false"></button>
+        <button class="cell" data-idx="3" role="gridcell" aria-label="Casilla 4" aria-disabled="false"></button>
+        <button class="cell" data-idx="4" role="gridcell" aria-label="Casilla 5" aria-disabled="false"></button>
+        <button class="cell" data-idx="5" role="gridcell" aria-label="Casilla 6" aria-disabled="false"></button>
+        <button class="cell" data-idx="6" role="gridcell" aria-label="Casilla 7" aria-disabled="false"></button>
+        <button class="cell" data-idx="7" role="gridcell" aria-label="Casilla 8" aria-disabled="false"></button>
+        <button class="cell" data-idx="8" role="gridcell" aria-label="Casilla 9" aria-disabled="false"></button>
+      </div>
+    </section>
+    <p class="footer">Hecho con HTML, CSS y JavaScript. Reinicia para jugar otra vez.</p>
+  </main>
+
+  <script>
+    (function() {
+      const boardEl = document.getElementById('board');
+      const cells = Array.from(boardEl.querySelectorAll('.cell'));
+      const resetBtn = document.getElementById('resetBtn');
+      const turnBadge = document.getElementById('turnBadge');
+      const turnText = document.getElementById('turnText');
+      const announcer = document.getElementById('announce');
+
+      let board = Array(9).fill('');
+      let current = 'X';
+      let gameOver = false;
+
+      const WINS = [
+        [0,1,2],[3,4,5],[6,7,8], // filas
+        [0,3,6],[1,4,7],[2,5,8], // columnas
+        [0,4,8],[2,4,6]          // diagonales
+      ];
+
+      function setTurnBadge(player) {
+        turnBadge.classList.toggle('o', player === 'O');
+        turnText.textContent = `Turno: ${player}`;
+      }
+
+      function announce(msg) {
+        announcer.textContent = msg; // para lectores de pantalla
+      }
+
+      function checkWinner() {
+        for (const line of WINS) {
+          const [a,b,c] = line;
+          if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+            return { winner: board[a], line };
+          }
+        }
+        if (board.every(v => v)) return { draw: true };
+        return null;
+      }
+
+      function handleClick(e) {
+        const cell = e.currentTarget;
+        const idx = Number(cell.dataset.idx);
+        if (gameOver || board[idx]) return;
+
+        board[idx] = current;
+        cell.textContent = current;
+        cell.classList.add(current.toLowerCase());
+        cell.setAttribute('aria-disabled', 'true');
+
+        const result = checkWinner();
+        if (result?.winner) {
+          gameOver = true;
+          highlight(result.line);
+          const msg = `¡Ganó ${result.winner}!`;
+          setStatusMessage(msg);
+          announce(msg);
+          disableAll();
+          return;
+        }
+        if (result?.draw) {
+          gameOver = true;
+          const msg = 'Empate';
+          setStatusMessage(msg);
+          announce(msg);
+          disableAll();
+          return;
+        }
+
+        current = current === 'X' ? 'O' : 'X';
+        setTurnBadge(current);
+      }
+
+      function setStatusMessage(text) {
+        turnText.textContent = text;
+      }
+
+      function highlight(indices) {
+        indices.forEach(i => cells[i].classList.add('win'));
+      }
+
+      function disableAll() {
+        cells.forEach(c => c.setAttribute('aria-disabled', 'true'));
+      }
+
+      function enableAll() {
+        cells.forEach(c => c.setAttribute('aria-disabled', 'false'));
+      }
+
+      function reset() {
+        board = Array(9).fill('');
+        current = 'X';
+        gameOver = false;
+        cells.forEach(c => {
+          c.textContent = '';
+          c.classList.remove('x','o','win');
+          c.setAttribute('aria-disabled', 'false');
+        });
+        setTurnBadge(current);
+        announce('');
+      }
+
+      // listeners
+      cells.forEach(c => c.addEventListener('click', handleClick));
+      resetBtn.addEventListener('click', reset);
+
+      // init
+      setTurnBadge(current);
+    })();
+  </script>
+</body>
+</html>
